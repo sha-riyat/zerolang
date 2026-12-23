@@ -124,6 +124,7 @@ import {
   type PlacementProblem,
 } from "../catalog/place.ts";
 import { runGuest, type RunReply } from "../host/guest-exec.ts";
+import { buildWinGuiPe } from "../host/win-pe.ts";
 import { hexToBytes, limitsFor, parseSuite, type TestCase } from "../host/runner.ts";
 import { runFmt } from "../fmt/cli.ts";
 import { runLint } from "../lint/lint.ts";
@@ -3418,6 +3419,45 @@ function projectAbiCommand(parsed: Args): number {
   return EXIT_OK;
 }
 
+function buildPeCommand(args: Args): number {
+  const loaded = loadForCommand(args);
+  if (loaded.ok === false) {
+    return loaded.status;
+  }
+  const project = loaded.project;
+  const outPath = flagValue(args, "out");
+  if (outPath === null || outPath.length === 0) {
+    return usageError("build-pe needs --project <dir> --out <file.exe>");
+  }
+  const rangeId = flagValue(args, "range");
+  const range = rangeId !== null ? findRange(project.file, rangeId) : project.file.ranges[0] ?? null;
+  if (range === null) {
+    return refuse("range-unknown", "unknown range");
+  }
+  const used = usedBytes(project.app, range);
+  const arch = archById(project.file.target) ?? DEFAULT_ARCH;
+  const profile = profileForAbi(project.file.abi, arch) ?? defaultProfileForArch(arch);
+  const verified = verifyLeaf(used, profile);
+  if (verified.ok === false) {
+    return refuse(verified.code, verified.message);
+  }
+  const built = buildWinGuiPe(used, outPath);
+  if (built.ok === false) {
+    return refuse(built.code, built.message);
+  }
+  emit(JSON.stringify({
+    ok: true,
+    code: "built",
+    range: range.range_id,
+    out: built.out,
+    bytes: built.bytes,
+    leafBytes: built.leafBytes,
+    envelope_digest: built.envelopeDigest,
+    exe_digest: built.exeDigest,
+  }, null, 2));
+  return EXIT_OK;
+}
+
 export function runCli(argv: readonly string[]): number {
   const args = argv.slice(2);
   const command = args.length > 0 ? (args[0] as string) : "";
@@ -3509,6 +3549,7 @@ export function runCli(argv: readonly string[]): number {
   if (command === "coverage") {
     return coverageCommand(args.slice(1));
   }
+  if (command === "build-pe") return buildPeCommand(parsed);
 
   process.stderr.write(JSON.stringify({ ok: false, error: "unknown-command", command }) + "\n");
   return EXIT_USAGE;
