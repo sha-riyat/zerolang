@@ -721,7 +721,7 @@ export function runGuest(req: GuestRequest): RunReply {
     const dumped: string = dumpInputPath(stdinPath);
     if (existsSync(dumped)) inputAfter = new Uint8Array(readFileSync(dumped));
   }
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   if (reply.error !== "") return reply;
   return { run: reply.run, error: "", detail: "", verified: verification !== null, verification: null, inputAfter };
 }
@@ -1089,6 +1089,6 @@ export function runElf(req: ElfRequest): RunReply {
   writeFileSync(stdinPath, req.stdin);
   const args: string[] = elfArguments(req, elfPath, stdinPath);
   const reply: RunReply = spawnHelper(binary, args, dir, limits.timeoutMs, limits.stdoutCap, limits.stderrCap);
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   return reply;
 }
