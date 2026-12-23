@@ -32,6 +32,7 @@ const COMMAND_FLAGS: ReadonlyMap<string, readonly string[]> = new Map<string, re
   ["lsp", ["target"]],
   ["profile", ["file", "perf-input", "load-va", "top", "wasm", "invoke", "source", "stdin", "stdin-hex", "fuel", "timeout-ms", "max-memory", "max-depth", "arg"]],
   ["pack", ["file", "out", "executable"]],
+  ["build-pe", ["project", "range", "out"]],
   ["skills", ["all"]],
   ["host-features", []],
   ["project-abi", ["project", "abi"]],
